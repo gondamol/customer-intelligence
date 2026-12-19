@@ -22,7 +22,7 @@ help:
 
 setup: ## Create the virtual environment and install the package
 	$(UV) venv --python 3.11 .venv
-	$(UV) pip install --python $(PY) -e ".[dev]"
+	$(UV) pip install --python $(PY) -e ".[dev,xlsx]"
 	@echo "Environment ready. Next: make all"
 
 fetch: ## Download the published source data (UCI, IBM) and cache it

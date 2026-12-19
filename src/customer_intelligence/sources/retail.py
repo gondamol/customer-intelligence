@@ -21,6 +21,7 @@ and each item below is a decision about what to do with it.
 
 from __future__ import annotations
 
+import os
 import re
 
 import numpy as np
@@ -112,17 +113,45 @@ def categorise(description: str | float) -> str:
 # ---------------------------------------------------------------------------
 
 
-def load_raw(force: bool = False) -> pd.DataFrame:
+def excel_engine() -> str:
+    """The engine ``load_raw`` uses to read the workbook.
+
+    ``calamine`` (python-calamine, a Rust parser) when it is installed, otherwise
+    pandas' default ``openpyxl``. On the full 45 MB workbook calamine was 3-4x
+    faster but peaked at about 930 MB of memory against about 530 MB, and the two
+    produced identical frames. Install it with ``pip install -e ".[fast-xlsx]"``;
+    set ``CI_EXCEL_ENGINE=openpyxl`` to force the slower, lower-memory reader on
+    a small machine.
+    """
+    forced = os.environ.get("CI_EXCEL_ENGINE", "").strip().lower()
+    if forced:
+        return forced
+    try:
+        import python_calamine  # noqa: F401
+    except ImportError:
+        return "openpyxl"
+    return "calamine"
+
+
+def load_raw(force: bool = False, engine: str | None = None) -> pd.DataFrame:
     """Read the published workbook once, then cache it as parquet.
 
-    Parsing 1.07 million rows out of a 45 MB xlsx takes about ninety seconds and
-    the result never changes, so it is done once per machine.
+    Parsing 1.07 million rows out of a 45 MB xlsx takes the better part of a
+    minute or more with openpyxl (3-4x less with calamine, see ``excel_engine``)
+    and the result never changes, so it is done once per machine.
     """
     if RAW_CACHE.exists() and not force:
         return pd.read_parquet(RAW_CACHE)
 
     path = extract(ONLINE_RETAIL_II, force=force)
-    workbook = pd.ExcelFile(path)
+    engine = engine or excel_engine()
+    try:
+        workbook = pd.ExcelFile(path, engine=engine)
+    except ImportError as exc:
+        raise ImportError(
+            f"Reading the source workbook needs an Excel engine ({engine} is not installed). "
+            'Install one with  pip install -e ".[xlsx]"  (openpyxl) or  ".[fast-xlsx]"  (calamine).'
+        ) from exc
     frame = pd.concat(
         [workbook.parse(sheet) for sheet in workbook.sheet_names], ignore_index=True
     )

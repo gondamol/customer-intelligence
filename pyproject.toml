@@ -15,6 +15,10 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+# Reading the source workbook (pipeline only; the deployed app reads data/processed).
+xlsx = ["openpyxl>=3.1"]
+# Optional Rust-backed reader: ~4x faster on the 45 MB workbook, ~1.7x the peak memory.
+fast-xlsx = ["python-calamine>=0.2"]
 
 [build-system]
 requires = ["setuptools>=68"]
