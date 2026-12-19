@@ -269,6 +269,13 @@ make all        # fetch, land, assess quality, build, train, score
 That downloads Online Retail II from UCI on first run and takes a few minutes.
 Individual stages: `make fetch land quality build train`.
 
+Reading the 45 MB workbook is the slowest step and happens once (the result is
+cached as parquet). `make setup` installs the `openpyxl` reader. For a 3-4x
+faster read, add the optional Rust-backed reader with
+`.venv/bin/pip install -e ".[fast-xlsx]"` (python-calamine). It peaks at about
+930 MB of memory against about 530 MB for openpyxl, so leave it out on a small
+machine or set `CI_EXCEL_ENGINE=openpyxl`.
+
 Against PostgreSQL instead of local parquet:
 
 ```bash
